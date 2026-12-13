@@ -1,0 +1,10 @@
+repos:
+  - repo: local
+    hooks:
+      - id: go-vet
+        name: Vet Go packages and integration tests
+        language: system
+        entry: go vet -tags=integration ./...
+        files: '(\.go$|^go\.(mod|sum)$|^internal/swagger/openapi\.yaml$)'
+        pass_filenames: false
+        stages: [pre-commit]

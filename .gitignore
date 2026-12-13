@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+/coverage.txt
+/coverage.out
+/wallet-api
+/docs/swagger.json
+/docs/swagger.yaml
+.DS_Store
