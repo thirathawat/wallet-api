@@ -1,0 +1,9 @@
+**
+!go.mod
+!go.sum
+!main.go
+!internal/**/*.go
+!internal/swagger/openapi.yaml
+!cmd/healthcheck/*.go
+**/.env*
+**/*_test.go

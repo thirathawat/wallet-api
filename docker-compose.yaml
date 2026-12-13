@@ -1,0 +1,49 @@
+# Local development only. A fresh volume loads the schema and sample wallets.
+services:
+  postgres:
+    image: postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    environment:
+      POSTGRES_USER: &user ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: &password ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: &database ${POSTGRES_DB_NAME:-wallet}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations/001_wallets.sql:/docker-entrypoint-initdb.d/001_wallets.sql:ro
+      - ./init.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    healthcheck:
+      # TCP starts after the entrypoint finishes running the SQL scripts.
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      target: local
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 2s
+      timeout: 4s
+      retries: 15
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: *user
+      POSTGRES_PASSWORD: *password
+      POSTGRES_DB_NAME: *database
+    ports:
+      - "127.0.0.1:1323:1323"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pgdata:
