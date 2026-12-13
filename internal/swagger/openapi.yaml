@@ -1,0 +1,396 @@
+openapi: "3.0.3"
+info:
+  title: Wallet API
+  version: "1.0"
+  description: |
+    Manage wallets and list them by user or wallet type.
+
+    Production requires a trusted service to send its bearer token over HTTPS.
+    The token grants access to all wallets. Production disables the documentation routes.
+
+    Local development allows anonymous requests. Use Swagger UI without credentials.
+    Never enter a service token in a browser. The local server offers the production
+    contract in [JSON](/swagger/doc.json) and [YAML](/swagger/doc.yaml).
+
+    Each GET also supports HEAD with the same status and no response body.
+    The API evaluates `If-Match` before `If-None-Match` on otherwise successful
+    requests. A missing wallet still returns 404. This version sends no ETag or
+    Last-Modified header, so explicit entity tags never match.
+
+    Errors use the JSON error envelope by default. To request RFC 9457
+    problem details, send `Accept: application/problem+json`.
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/wallets:
+    get:
+      summary: List wallets
+      tags: [wallet]
+      parameters:
+        - $ref: '#/components/parameters/WalletType'
+        - $ref: '#/components/parameters/WalletTypeAlias'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageToken'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses: &listResponses
+        '200': {$ref: '#/components/responses/WalletList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    post:
+      summary: Create a wallet
+      description: Preconditions apply to the wallet collection, which exists even when empty.
+      tags: [wallet]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/ContentEncoding'
+      requestBody:
+        $ref: '#/components/requestBodies/Wallet'
+      responses:
+        '201': {$ref: '#/components/responses/Created'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '408': {$ref: '#/components/responses/RequestTimeout'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '413': {$ref: '#/components/responses/ContentTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/users/{id}/wallets:
+    get:
+      summary: List a user's wallets
+      tags: [wallet]
+      parameters:
+        - name: id
+          in: path
+          description: User ID.
+          required: true
+          schema: {type: integer, format: int32}
+        - $ref: '#/components/parameters/WalletType'
+        - $ref: '#/components/parameters/WalletTypeAlias'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageToken'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses: *listResponses
+  /api/v1/wallets/{id}:
+    get:
+      summary: Get a wallet
+      tags: [wallet]
+      parameters:
+        - $ref: '#/components/parameters/WalletID'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200': {$ref: '#/components/responses/Wallet'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    put:
+      summary: Replace the wallet's editable fields
+      description: >-
+        The path identifies the wallet. Its ID and creation time stay unchanged.
+        Send the full replacement. A Content-Range header causes a 400 response.
+      tags: [wallet]
+      parameters:
+        - $ref: '#/components/parameters/WalletID'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/ContentEncoding'
+      requestBody:
+        $ref: '#/components/requestBodies/Wallet'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '408': {$ref: '#/components/responses/RequestTimeout'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '413': {$ref: '#/components/responses/ContentTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    delete:
+      summary: Delete a wallet
+      tags: [wallet]
+      parameters:
+        - $ref: '#/components/parameters/WalletID'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Only trusted services may send this token over HTTPS in production.
+  parameters:
+    IfMatch:
+      name: If-Match
+      in: header
+      description: >-
+        Send `*` to require a current representation. A list of entity tags
+        requires a strong match and returns 412 because the API issues no tags.
+      schema: {type: string}
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: >-
+        Send `*` to require no current representation. An existing representation
+        returns 304 for GET or HEAD and 412 for a write. A list of entity tags
+        uses weak comparison and never matches because the API issues no tags.
+      schema: {type: string}
+    ContentEncoding:
+      name: Content-Encoding
+      in: header
+      description: Send an uncompressed body. Omit this header or use identity.
+      schema: &identityCoding {type: string, enum: [identity]}
+    WalletID:
+      name: id
+      in: path
+      description: Wallet ID.
+      required: true
+      schema: {type: integer, format: int32}
+    WalletType:
+      name: walletType
+      in: query
+      description: Filter by the exact wallet type.
+      schema: &walletType
+        type: string
+        enum: [Savings, Credit Card, Crypto Wallet]
+        example: Credit Card
+    WalletTypeAlias:
+      name: wallet_type
+      in: query
+      deprecated: true
+      description: Alias for walletType. The canonical parameter takes precedence.
+      schema: *walletType
+    PageSize:
+      name: pageSize
+      in: query
+      description: Maximum wallets to return. Omit or set to 0 for 50. Values above 1000 are capped at 1000.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 50
+        x-maxPageSize: &maxPageSize 1000
+    PageToken:
+      name: pageToken
+      in: query
+      description: Use the preceding page's nextPageToken with the same user and wallet type. You may change pageSize.
+      schema: {type: string, minLength: 1}
+  requestBodies:
+    Wallet:
+      required: true
+      description: >-
+        Send one uncompressed UTF-8 JSON object of at most 65,536 bytes
+        with a single `Content-Type: application/json` header. An optional
+        `charset=utf-8` parameter is accepted. Use each top-level key only
+        once. The API ignores unknown fields, including id and createdAt.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/wallet.Request'}
+  responses:
+    WalletList:
+      description: Matching wallets in ascending ID order. An empty page has an empty items array.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/wallet.ListResponse'}
+    Created:
+      description: >-
+        The new wallet includes its generated ID, UTC creation time and
+        the exact JSON number submitted for the balance. Reads return the
+        stored balance rounded to two decimal places.
+      headers:
+        Location:
+          description: Path to the new wallet.
+          schema: {type: string, example: /api/v1/wallets/7}
+      content: &walletContent
+        application/json:
+          schema: {$ref: '#/components/schemas/wallet.Response'}
+    Wallet:
+      description: The requested wallet.
+      content: *walletContent
+    NoContent:
+      description: The change succeeded. The response body is empty.
+    NotModified:
+      description: The If-None-Match condition matched. The response body is empty.
+    BadRequest:
+      description: >-
+        The ID, filter, pagination parameter, precondition header or JSON body
+        is invalid, a PUT includes Content-Range, or the request sends
+        credentials more than once.
+      headers:
+        WWW-Authenticate:
+          description: Present for ambiguous bearer credentials.
+          schema: {type: string, example: 'Bearer realm="wallet-api", error="invalid_request"'}
+      content: &errorContent
+        application/json:
+          schema: {$ref: '#/components/schemas/errs.Response'}
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/errs.Problem'}
+    Unauthorized:
+      description: Production requires a valid bearer token.
+      headers:
+        WWW-Authenticate:
+          description: Bearer authentication challenge.
+          schema: {type: string, example: Bearer}
+      content: *errorContent
+    NotFound:
+      description: No wallet has the requested ID.
+      content: *errorContent
+    RequestTimeout:
+      description: The server timed out while receiving the request body.
+      content: *errorContent
+    PreconditionFailed:
+      description: An If-Match or If-None-Match condition failed. The server made no change.
+      content: *errorContent
+    ContentTooLarge:
+      description: The request body exceeds 65,536 bytes.
+      content: *errorContent
+    UnsupportedMediaType:
+      description: Send uncompressed application/json with UTF-8 text.
+      headers:
+        Accept-Encoding:
+          description: Present only when the request used an unsupported content coding.
+          schema: *identityCoding
+      content: *errorContent
+    InternalError:
+      description: The server could not complete the operation.
+      content: *errorContent
+    Unavailable:
+      description: >-
+        The database is temporarily unavailable, or the operation timed out
+        or was canceled. Check the wallet state before retrying a write.
+      content: *errorContent
+  schemas:
+    wallet.Request:
+      type: object
+      description: >-
+        Send all five fields. For each field with a snake_case alias, use
+        exactly one spelling. You can mix spellings across fields.
+      additionalProperties: true
+      required: [balance]
+      allOf:
+        - oneOf: [{required: [userId]}, {required: [user_id]}]
+        - oneOf: [{required: [userName]}, {required: [user_name]}]
+        - oneOf: [{required: [walletName]}, {required: [wallet_name]}]
+        - oneOf: [{required: [walletType]}, {required: [wallet_type]}]
+      example:
+        userId: 1
+        userName: John Doe
+        walletName: Travel
+        walletType: Savings
+        balance: 12.34
+      properties:
+        userId: &userId
+          type: integer
+          format: int32
+          not: {enum: [0]}
+          description: A nonzero user ID. Negative values are accepted.
+          example: 1
+        user_id: *userId
+        userName: &userName
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: John Doe
+        user_name: *userName
+        walletName: &walletName
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: John's Wallet
+        wallet_name: *walletName
+        walletType: *walletType
+        wallet_type: *walletType
+        balance:
+          type: number
+          not: {enum: [0]}
+          minimum: -99999999.995
+          exclusiveMinimum: true
+          maximum: 99999999.995
+          exclusiveMaximum: true
+          description: >-
+            Send a nonzero JSON number, positive or negative. The value must fit
+            decimal(10,2) after rounding to the nearest cent, with ties rounded
+            away from zero. A nonzero amount may round to zero.
+          example: -25.50
+    wallet.Wallet:
+      type: object
+      required: [id, userId, userName, walletName, walletType, balance, createdAt]
+      properties:
+        id:
+          type: string
+          description: Opaque wallet ID. Use this value in the wallet URL.
+          example: "7"
+        userId: *userId
+        userName: *userName
+        walletName: *walletName
+        walletType: *walletType
+        balance: {type: number, example: -25.50}
+        createdAt:
+          type: string
+          format: date-time
+          description: The creation time in UTC.
+          pattern: 'Z$'
+          example: '2024-03-25T14:19:00.729237Z'
+    wallet.Response:
+      type: object
+      required: [apiVersion, data]
+      properties:
+        apiVersion: &version {type: string, enum: [v1]}
+        data: {$ref: '#/components/schemas/wallet.Wallet'}
+    wallet.ListResponse:
+      type: object
+      required: [apiVersion, data]
+      properties:
+        apiVersion: *version
+        data:
+          type: object
+          required: [items]
+          properties:
+            nextPageToken:
+              type: string
+              description: Opaque continuation token. Omitted on the final page.
+            items:
+              type: array
+              maxItems: *maxPageSize
+              items: {$ref: '#/components/schemas/wallet.Wallet'}
+    errs.Response:
+      type: object
+      required: [apiVersion, error]
+      properties:
+        apiVersion: *version
+        error: {$ref: '#/components/schemas/errs.Err'}
+    errs.Err:
+      type: object
+      required: [code, message]
+      properties:
+        code: &status {type: integer, description: HTTP status code.}
+        message: {type: string}
+    errs.Problem:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type: {type: string, enum: ['about:blank']}
+        title: {type: string, description: HTTP status text.}
+        status: *status
+        detail: {type: string}
