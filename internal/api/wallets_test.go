@@ -150,7 +150,12 @@ func TestWriteMediaParameters(t *testing.T) {
 
 func storedWallet() wallet.Wallet {
 	return wallet.Wallet{
-		ID: 7, UserID: 8, UserName: "Jo", Name: "Daily", Type: "Credit Card", Balance: "-9.325",
+		ID:        7,
+		UserID:    8,
+		UserName:  "Jo",
+		Name:      "Daily",
+		Type:      "Credit Card",
+		Balance:   "-9.325",
 		CreatedAt: time.Date(2024, time.March, 25, 14, 19, 0, 0, time.UTC),
 	}
 }

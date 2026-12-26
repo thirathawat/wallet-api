@@ -75,7 +75,13 @@ func readWallet(c echo.Context) (wallet.Wallet, error) {
 	if !valid {
 		return wallet.Wallet{}, echo.NewHTTPError(http.StatusBadRequest)
 	}
-	return wallet.Wallet{UserID: int(userID), UserName: userName, Name: name, Type: kind, Balance: json.Number(balance)}, nil
+	return wallet.Wallet{
+		UserID:   int(userID),
+		UserName: userName,
+		Name:     name,
+		Type:     kind,
+		Balance:  json.Number(balance),
+	}, nil
 }
 
 func validContentEncoding(values []string) bool {
