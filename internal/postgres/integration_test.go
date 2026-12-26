@@ -182,9 +182,14 @@ func TestWalletLifecycle(t *testing.T) {
 	}
 	store := Wallets{DB: db}
 	input := wallet.Wallet{
-		ID: 1, UserID: 33, UserName: "Somchai สวัสดี", Name: "My wallet's name", Type: "Savings",
+		ID:       1,
+		UserID:   33,
+		UserName: "Somchai สวัสดี",
+		Name:     "My wallet's name",
+		Type:     "Savings",
 		// This rounds to 9.33 if converted to float64 before reaching PostgreSQL.
-		Balance: "9.324999999999999999", CreatedAt: time.Unix(1, 0),
+		Balance:   "9.324999999999999999",
+		CreatedAt: time.Unix(1, 0),
 	}
 	start := time.Now().Truncate(time.Microsecond)
 	created, err := store.Create(ctx, input)
@@ -212,8 +217,13 @@ func TestWalletLifecycle(t *testing.T) {
 	}
 
 	replacement := wallet.Wallet{
-		ID: wantID, UserID: 98, UserName: "Jane", Name: "Travel", Type: "Credit Card",
-		Balance: "-39.725", CreatedAt: time.Unix(2, 0),
+		ID:        wantID,
+		UserID:    98,
+		UserName:  "Jane",
+		Name:      "Travel",
+		Type:      "Credit Card",
+		Balance:   "-39.725",
+		CreatedAt: time.Unix(2, 0),
 	}
 	if err := store.Update(ctx, replacement); err != nil {
 		t.Fatalf("Update(%+v): %v", replacement, err)
